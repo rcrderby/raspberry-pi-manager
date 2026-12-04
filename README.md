@@ -157,6 +157,12 @@ ansible-playbook playbooks/maintenance.yml --ask-pass --ask-become-pass --limit 
 
 Note: a Pi without Internet access skips the package upgrade, and the playbook displays the cause. The other maintenance tasks, including locking, work without Internet access.
 
+The package upgrade runs in steps, and the playbook reports the result of each step for each Pi: it lists the packages to upgrade, downloads them, installs them, and reports the number of packages upgraded. Each task shows its start time and how long the previous task took, plus the `TASKS RECAP` at the end lists the slowest tasks. To watch the packages install on a Pi while the playbook runs, open a new terminal window and connect to a PI with its IP address:
+
+```bash
+ssh -t rcr@10.0.40.X sudo tail -f /var/log/apt/term.log
+```
+
 Locking a Pi removes its SSH authorized keys, so a key added to an unlocked Pi does not persist. A key added to a locked Pi lasts until the next reboot.
 
 If one or more Pis have configuration failures or cannot be reached, the playbook continues running against the other Pis, and lists any failures in the `PLAY RECAP`. After resolving any problems, run the playbook again with `--limit` and the hostnames of the Pis that reported failures.

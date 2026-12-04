@@ -1,0 +1,65 @@
+---
+# Upgrades the packages in separate steps, each with its own result.
+- name: Refresh the package lists
+  ansible.builtin.apt:
+    update_cache: true
+
+# apt-get commands retry for up to 60 seconds while another process uses apt
+- name: List the package changes  # noqa: command-instead-of-module
+  # command module used because the apt module can't simulate an upgrade or download packages only.
+  ansible.builtin.command:
+    cmd: apt-get --simulate --auto-remove dist-upgrade
+  environment:
+    # Read output tasks in English ("C" locale)
+    LC_ALL: C
+  register: maintenance_upgrade_simulation
+  until: "'Could not get lock' not in maintenance_upgrade_simulation.stderr"
+  retries: 12
+  delay: 5
+  changed_when: false
+  check_mode: false
+
+- name: Record the package changes
+  ansible.builtin.set_fact:
+    maintenance_upgrade_packages: >-
+      {{ maintenance_upgrade_simulation.stdout_lines | select('match', 'Inst ')
+      | map('split', ' ') | map(attribute=1) | list }}
+    maintenance_upgrade_removals: >-
+      {{ maintenance_upgrade_simulation.stdout_lines | select('match', 'Remv ')
+      | map('split', ' ') | map(attribute=1) | list }}
+    maintenance_upgrade_summary: >-
+      {{ maintenance_upgrade_simulation.stdout_lines | select('search', ' upgraded, ')
+      | first | default('No package changes.') }}
+
+- name: Report the package changes
+  ansible.builtin.debug:
+    msg: >-
+      {{ ([maintenance_upgrade_summary]
+      + (['Installing: ' ~ maintenance_upgrade_packages | join(', ') ~ '.'] if maintenance_upgrade_packages else [])
+      + (['Removing: ' ~ maintenance_upgrade_removals | join(', ') ~ '.'] if maintenance_upgrade_removals else []))
+      | join(' ') }}
+
+- name: Download the packages  # noqa: command-instead-of-module
+  ansible.builtin.command:
+    cmd: apt-get --download-only --yes --quiet dist-upgrade
+  environment:
+    LC_ALL: C
+  register: maintenance_upgrade_download
+  until: "'Could not get lock' not in maintenance_upgrade_download.stderr"
+  retries: 12
+  delay: 5
+  # The install step reports changes.
+  changed_when: false
+  when: maintenance_upgrade_packages | length > 0
+
+- name: Install the packages
+  ansible.builtin.apt:
+    upgrade: dist
+    autoremove: true
+  register: maintenance_upgrade_result
+
+- name: Report the upgrade result
+  ansible.builtin.debug:
+    msg: >-
+      {{ maintenance_upgrade_result.stdout_lines | default([]) | select('search', ' upgraded, ')
+      | first | default('No packages upgraded.') }}
