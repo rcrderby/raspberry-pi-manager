@@ -80,10 +80,7 @@
         - maintenance_unreachable_servers | length > 0
 
     - name: Upgrade packages
-      ansible.builtin.apt:
-        upgrade: dist
-        update_cache: true
-        autoremove: true
+      ansible.builtin.import_tasks: tasks/upgrade-packages.yml
       when:
         - maintenance_mode | default('update') == 'update'
         - maintenance_unreachable_servers | length == 0
