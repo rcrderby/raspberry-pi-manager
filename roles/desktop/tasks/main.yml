@@ -70,6 +70,23 @@
   loop_control:
     label: "{{ item.name }}"
 
+# The shortcuts this role adds use an icon from the role's icon directory.
+- name: Find the desktop shortcuts that this role adds
+  ansible.builtin.find:
+    paths: "{{ desktop_home }}/Desktop"
+    contains: "^Icon={{ desktop_icon_dir | regex_escape }}/"
+  register: desktop_found_shortcuts
+
+- name: Remove the desktop shortcuts that are not in desktop_shortcuts
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ desktop_found_shortcuts.files | rejectattr('path', 'in', desktop_shortcut_paths) }}"
+  loop_control:
+    label: "{{ item.path }}"
+  vars:
+    desktop_shortcut_paths: "{{ desktop_shortcuts | map(attribute='name') | map('regex_replace', '^', desktop_home ~ '/Desktop/') }}"
+
 - name: Set the keyboard of the desktop session
   ansible.builtin.lineinfile:
     path: "{{ desktop_home }}/.config/labwc/environment"

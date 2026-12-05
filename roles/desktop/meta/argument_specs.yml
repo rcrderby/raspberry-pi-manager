@@ -43,7 +43,9 @@ argument_specs:
         type: list
         elements: dict
         default: []
-        description: Desktop shortcuts that open a URL.
+        description:
+          - Desktop shortcuts that open a URL.
+          - Removes any shortcut that this role added that is no longer in the list.
         options:
           name:
             type: str

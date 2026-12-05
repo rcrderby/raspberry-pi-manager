@@ -16,7 +16,7 @@ base_hosts:
 
 desktop_wallpaper: rcr-background-1.png
 desktop_shortcuts:
-  - name: CRG Penalty Whiteboard
-    comment: Open the CRG Penalty Whiteboard Display
+  - name: CRG
+    comment: Open CRG
     url: http://crg:8000/
     icon: rcr-star.png
