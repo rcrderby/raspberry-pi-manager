@@ -16,7 +16,7 @@
       start_page: /usr/local/share/kiosk/start.html
       kiosk_session: /usr/share/wayland-sessions/kiosk.desktop
       desktop_items: /home/rcr/.config/pcmanfm/default/desktop-items-0.conf
-      shortcut: /home/rcr/Desktop/CRG Penalty Whiteboard
+      shortcut: /home/rcr/Desktop/CRG
       lightdm: /etc/lightdm/lightdm.conf
   tasks:
     - name: Read the configured files
@@ -84,6 +84,17 @@
         - apt-daily-upgrade.timer
       register: verify_updaters
       failed_when: verify_updaters.status.UnitFileState != 'masked'
+
+    - name: Find the desktop shortcuts
+      ansible.builtin.find:
+        paths: /home/rcr/Desktop
+      register: verify_shortcuts
+
+    - name: Check that the desktop has only the listed shortcuts
+      ansible.builtin.assert:
+        that:
+          - verify_shortcuts.files | map(attribute='path') | map('basename') | sort == desktop_shortcuts | map(attribute='name') | sort
+        quiet: true
 
     - name: Find Netplan files
       ansible.builtin.find:
