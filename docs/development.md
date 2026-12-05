@@ -6,12 +6,12 @@ After the container is created, `.devcontainer/post-create.sh` installs the Ansi
 
 ## Inventory
 
-`inventory/hosts.yml` lists the Pis in the `raspberry_pis` group, with child groups by model (`pi5`, `pi4`).
+`inventory/hosts.yml` lists the Pis in the `raspberry_pis` group, with child groups by model (`pi5`, `pi4`, `pi3`).
 
 | File | Contents |
 | --- | --- |
 | `inventory/group_vars/raspberry_pis.yml` | Settings shared by all Pis |
-| `inventory/group_vars/pi5.yml`, `pi4.yml` | Model-specific settings |
+| `inventory/group_vars/pi5.yml`, `pi4.yml`, `pi3.yml` | Model-specific settings |
 | `inventory/host_vars/<host>.yml` | Per-Pi settings, including IPv4 |
 
 ## Roles
@@ -40,7 +40,7 @@ pre-commit run --all-files
 
 CI (`.github/workflows/ci.yml`) runs the same hooks in the development container image, and scans the full git history for secrets with gitleaks.
 
-CI also runs the Molecule scenario in `molecule/default/`. It runs `site.yml` for a Pi 4 and a Pi 5, each in a Debian Trixie container with systemd, runs it again to check that nothing changes, and checks the resulting files. Tasks that need Raspberry Pi hardware are tagged `molecule-notest` and skipped; locking and unlocking are tested on hardware only. To run the scenario, Molecule needs access to a Docker daemon:
+CI also runs the Molecule scenario in `molecule/default/`. It runs `site.yml` for a Pi 3, a Pi 4, and a Pi 5, each in a Debian Trixie container with systemd, runs it again to check that nothing changes, and checks the resulting files. Tasks that need Raspberry Pi hardware are tagged `molecule-notest` and skipped; locking and unlocking are tested on hardware only. To run the scenario, Molecule needs access to a Docker daemon:
 
 ```bash
 molecule test
