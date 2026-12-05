@@ -114,7 +114,7 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
 
 4. **Copy the network configuration file** to the SD card. Open the `bootfs` volume of the SD card, and replace the default `network-config` file with the `build/cloud-init/<hostname>/network-config` file. Eject the SD card.
 
-5. **Start the Pi.** Insert the SD card, connect the Pi to the network, and connect the display to the HDMI port next to the USB-C power port (HDMI0); the second HDMI port (Pi 4 and Pi 5 only) is disabled. Connect the Pi to power. After a few minutes, the Pi responds to pings:
+5. **Start the Pi.** Insert the SD card and connect the Pi to the network. Connect a display to the HDMI port; on a Pi 4 or Pi 5, use the port next to the USB-C power port (HDMI0) - the second HDMI port is disabled. Connect the Pi to power. After a few minutes, the Pi responds to pings:
 
    ```bash
    ping -c 1 10.0.40.X
