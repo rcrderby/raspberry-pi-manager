@@ -105,6 +105,18 @@
       register: verify_cloud_init
       failed_when: not verify_cloud_init.stat.exists
 
+    - name: Read the state of the required packages
+      ansible.builtin.include_role:
+        name: packages
+        tasks_from: check
+
+    - name: Check that the required packages are installed
+      ansible.builtin.assert:
+        that:
+          - packages_to_install | length == 0
+        fail_msg: "Not installed: {{ packages_to_install | join(', ') }}"
+        quiet: true
+
     - name: Parse the labwc kiosk configuration
       ansible.builtin.command:
         cmd: python3 -c "import sys, xml.dom.minidom; [xml.dom.minidom.parse(f) for f in sys.argv[1:]]"

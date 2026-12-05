@@ -35,7 +35,7 @@ Unlocking a Pi starts the Raspberry Pi desktop, for maintenance, updates, etc. I
 
 ### Environment Setup
 
-The playbooks run from a computer on the same network as the Pis. Provisioning a new Pi requires Internet access; without it, the playbook stops before making any changes the Pi. During maintenance, a Pi without Internet access skips the package upgrade. Run all Ansible commands from the root of the repository.
+The playbooks run from a computer on the same network as the Pis. Provisioning a new Pi requires Internet access to install required packages. Without Internet access, the playbook stops before making changes to a Pi. During maintenance, a Pi without Internet access skips the package upgrade. Run all Ansible commands from the root of the repository.
 
 #### Credentials
 

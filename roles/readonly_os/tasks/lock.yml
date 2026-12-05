@@ -1,8 +1,4 @@
 ---
-- name: Install overlayroot
-  ansible.builtin.include_tasks: main.yml
-  when: not ansible_check_mode
-
 - name: Read the lock state
   ansible.builtin.include_tasks: status.yml
 
@@ -14,6 +10,10 @@
 - name: Lock the Pi
   when: readonly_os_lock_needed
   block:
+    - name: Install the required packages
+      ansible.builtin.include_role:
+        name: packages
+
     - name: Select the kiosk session
       ansible.builtin.include_role:
         name: kiosk

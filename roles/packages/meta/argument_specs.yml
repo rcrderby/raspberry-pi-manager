@@ -1,0 +1,27 @@
+---
+argument_specs:
+  main:
+    short_description: Installs the required packages and checks that each is installed
+    description:
+      - Installing a package requires Internet access. Before maintenance.yml changes a Pi, it checks that a Pi with
+        required packages to install has Internet access.
+    options:
+      packages_required:
+        type: list
+        elements: str
+        default:
+          - chromium
+          - overlayroot
+        description: Packages that the Raspberry Pi OS image does not include.
+  check:
+    short_description: Reads the state of the required packages
+    description:
+      - Sets packages_to_install to the required packages that are not installed.
+    options:
+      packages_required:
+        type: list
+        elements: str
+        default:
+          - chromium
+          - overlayroot
+        description: Packages that the Raspberry Pi OS image does not include.

@@ -1,0 +1,8 @@
+---
+# Packages that the Raspberry Pi OS image does not include.
+# Installation requires Internet access.
+packages_required:
+  # Kiosk browser.
+  - chromium
+  # Overlay file system that locks the Pi.
+  - overlayroot

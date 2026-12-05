@@ -1,0 +1,25 @@
+---
+- name: Read the state of the required packages
+  ansible.builtin.include_tasks: check.yml
+
+# Refreshes the package lists only when a package requires installation, so a Pi with every required package can continue without Internet access.
+- name: Install the required packages
+  ansible.builtin.apt:
+    name: "{{ packages_required }}"
+    state: present
+    update_cache: "{{ packages_to_install | length > 0 }}"
+
+- name: Check the required packages
+  when:
+    - packages_to_install | length > 0
+    - not ansible_check_mode
+  block:
+    - name: Read the state of the required packages after the install
+      ansible.builtin.include_tasks: check.yml
+
+    - name: Check that the required packages are installed
+      ansible.builtin.assert:
+        that:
+          - packages_to_install | length == 0
+        fail_msg: "{{ inventory_hostname }} did not install {{ packages_to_install | join(', ') }}."
+        quiet: true

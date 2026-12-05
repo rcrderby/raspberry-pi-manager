@@ -1,0 +1,15 @@
+---
+# dpkg-query lists only the packages it knows; it exits 1 when any package is unknown.
+- name: Read the state of the required packages
+  ansible.builtin.command:
+    argv: "{{ ['dpkg-query', '--show', '--showformat=${Package} ${db:Status-Status}\\n'] + packages_required }}"
+  register: packages_state
+  changed_when: false
+  failed_when: packages_state.rc > 1
+  check_mode: false
+
+- name: Record the required packages to install
+  ansible.builtin.set_fact:
+    packages_to_install: >-
+      {{ packages_required | difference(packages_state.stdout_lines | select('match', '\S+ installed$')
+      | map('split', ' ') | map('first') | list) }}
