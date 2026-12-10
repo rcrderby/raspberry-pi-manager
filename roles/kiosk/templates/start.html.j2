@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- {{ ansible_managed }} -->
 <!-- Counts down, then opens the kiosk URL once the CRG server responds. -->
+<!-- CRG can register for game data before its page has loaded, so a first load after boot may show incomplete data. -->
+<!-- The start page first preloads the kiosk URL in a hidden frame, then opens it. -->
+<!-- Progress is logged to the console, which Chromium writes to the journal. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -34,6 +37,14 @@
         font-size: 4vh;
         color: #bbb;
       }
+      .preload {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        visibility: hidden;
+      }
     </style>
   </head>
   <body>
@@ -46,6 +57,8 @@
       const startDelay = {{ kiosk_start_delay | int }};
       const retryInterval = {{ kiosk_retry_interval | int }};
       const timeout = {{ kiosk_check_timeout | int }};
+      const preloadDelay = {{ kiosk_preload_delay | int }};
+      const preloadLimit = 60;
 
       function show(message, countdown, detail) {
         document.getElementById('message').textContent = message;
@@ -62,16 +75,51 @@
         }
       }
 
+      // Preloads the kiosk URL in a hidden frame
+      // Resolves preloadDelay seconds after it has loaded, or at preloadLimit seconds.
+      function preload() {
+        return new Promise(function (resolve) {
+          const frame = document.createElement('iframe');
+          let finished = false;
+          function finish(loaded) {
+            if (finished) {
+              return;
+            }
+            finished = true;
+            clearTimeout(limit);
+            console.log('kiosk: preload ' + (loaded ? 'loaded' : 'reached the time limit'));
+            setTimeout(function () {
+              frame.remove();
+              resolve();
+            }, loaded ? preloadDelay * 1000 : 0);
+          }
+          const limit = setTimeout(finish, preloadLimit * 1000, false);
+          frame.className = 'preload';
+          frame.addEventListener('load', function () {
+            finish(true);
+          });
+          frame.src = target;
+          document.body.appendChild(frame);
+        });
+      }
+
       async function connect(attempt) {
         document.getElementById('detail').textContent = 'Connecting to ' + host + '…';
         try {
           await fetch(target, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(timeout * 1000) });
-          location.replace(target);
         } catch (error) {
           countDown(retryInterval, 'Waiting for CRG at ' + host, 'seconds until attempt ' + (attempt + 1), function () {
             connect(attempt + 1);
           });
+          return;
         }
+        if (preloadDelay > 0) {
+          console.log('kiosk: preload started');
+          document.getElementById('detail').textContent = 'Loading ' + host + '…';
+          await preload();
+        }
+        console.log('kiosk: opening ' + target);
+        location.replace(target);
       }
 
       countDown(startDelay, 'Starting the CRG display', 'seconds until ' + host + ' opens', function () {
