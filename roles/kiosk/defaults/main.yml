@@ -8,7 +8,6 @@ kiosk_desktop_session: rpd-labwc
 kiosk_start_delay: 30
 kiosk_retry_interval: 10
 kiosk_check_timeout: 5
-kiosk_preload_delay: 10
 kiosk_blocked_keys:
   - A-F4
   - C-F4
