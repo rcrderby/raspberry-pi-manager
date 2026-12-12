@@ -6,8 +6,6 @@ argument_specs:
       - The kiosk session runs labwc with its own configuration and Chromium only, with no panel or menu.
       - Chromium opens a start page that counts down kiosk_start_delay, then opens kiosk_url once the CRG server
         responds, and counts down kiosk_retry_interval between attempts.
-      - Before it opens kiosk_url, the start page preloads kiosk_url once in a hidden frame, because CRG can register for
-        game data before its page has loaded, which potentially leaves a first page load without all of the required data.
       - Chromium restarts when it exits. Keys that leave kiosk mode are disabled, even when a page requests keyboard
         lock; zoom keys work.
       - When a window opens, the pointer moves to the bottom-right corner and is hidden until the mouse moves.
@@ -57,12 +55,6 @@ argument_specs:
         type: int
         default: 5
         description: Seconds that the start page waits for the CRG server to respond on each attempt.
-      kiosk_preload_delay:
-        type: int
-        default: 10
-        description:
-          - Seconds that the start page waits after the preload of kiosk_url finishes, before it opens kiosk_url.
-          - 0 skips the preload.
       kiosk_blocked_keys:
         type: list
         elements: str

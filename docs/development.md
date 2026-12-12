@@ -6,12 +6,12 @@ After the container is created, `.devcontainer/post-create.sh` installs the Ansi
 
 ## Inventory
 
-`inventory/hosts.yml` lists the Pis in the `raspberry_pis` group, with child groups by model (`pi5`, `pi4`).
+`inventory/hosts.yml` lists the Pis in the `raspberry_pis` group, with child groups by model (`pi5`, `pi4`, `pi3`).
 
 | File | Contents |
 | --- | --- |
 | `inventory/group_vars/raspberry_pis.yml` | Settings shared by all Pis |
-| `inventory/group_vars/pi5.yml`, `pi4.yml` | Model-specific settings |
+| `inventory/group_vars/pi5.yml`, `pi4.yml`, `pi3.yml` | Model-specific settings |
 | `inventory/host_vars/<host>.yml` | Per-Pi settings, including IPv4 |
 
 ## Roles
@@ -25,7 +25,7 @@ Each role documents its variables in `meta/argument_specs.yml`.
 | `network` | Static IPv4 address of the wired interface, in a Netplan file in the format NetworkManager uses |
 | `pi_config` | Wi-Fi and Bluetooth disabled (device tree overlays), second HDMI port disabled, SSH and VNC enabled, and on the Pi 4, serial console disabled and fan control on GPIO14 enabled (`pi_config_gpio_fan`) |
 | `desktop` | Wallpaper, desktop shortcuts, and keyboard layout of the desktop session |
-| `kiosk` | Kiosk session: labwc with its own configuration and Chromium only, restarted if it exits; a start page that counts down, then opens the CRG page once the CRG server responds, after preloading it once in a hidden frame; ignores key combinations that exit kiosk mode, and the mouse pointer is hidden until the mouse moves. Chromium policies, component updates disabled and Chromium's log sent to the journal in the kiosk session, and passwords stored without a keyring |
+| `kiosk` | Kiosk session: labwc with its own configuration and Chromium only, restarted if it exits; a start page that counts down, then opens the CRG page once the CRG server responds; ignores key combinations that exit kiosk mode, and the mouse pointer is hidden until the mouse moves. Chromium policies, component updates disabled and Chromium's log sent to the journal in the kiosk session, and passwords stored without a keyring |
 | `readonly_os` | Lock (installs the required packages and removes any SSH authorized keys), unlock, and status steps used by `maintenance.yml` |
 
 Changes that need a reboot, such as network changes, reboot the Pi at the end of the play. The `network` role fails if the new address differs from the current address of the interface, unless `network_allow_address_change` is `true`.
@@ -40,7 +40,7 @@ pre-commit run --all-files
 
 CI (`.github/workflows/ci.yml`) runs the same hooks in the development container image, and scans the full git history for secrets with gitleaks.
 
-CI also runs the Molecule scenario in `molecule/default/`. It runs `site.yml` for a Pi 4 and a Pi 5, each in a Debian Trixie container with systemd, runs it again to check that nothing changes, and checks the resulting files. Tasks that need Raspberry Pi hardware are tagged `molecule-notest` and skipped; locking and unlocking are tested on hardware only. To run the scenario, Molecule needs access to a Docker daemon:
+CI also runs the Molecule scenario in `molecule/default/`. It runs `site.yml` for a Pi 3, a Pi 4, and a Pi 5, each in a Debian Trixie container with systemd, runs it again to check that nothing changes, and checks the resulting files. Tasks that need Raspberry Pi hardware are tagged `molecule-notest` and skipped; locking and unlocking are tested on hardware only. To run the scenario, Molecule needs access to a Docker daemon:
 
 ```bash
 molecule test

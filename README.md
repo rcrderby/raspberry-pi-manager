@@ -10,7 +10,7 @@ The Ansible automation in this repo provisions and maintains Raspberry Pis that 
 
 Each Pi runs Raspberry Pi OS (64-bit) and starts in kiosk mode, where Chromium displays a CRG page full screen without any desktop interaction. In this mode, the Pi is locked: its boot partition is read-only, and changes to its root file system are kept in memory and discarded at reboot, which allows it to tolerate power losses without corrupting the OS or file system.
 
-At startup, Chromium shows a countdown, then opens the CRG page once the CRG server responds. Before it displays the CRG page, Chromium loads it once in the background to help the page load all of the necessary game data. If the server does not respond, Chromium shows a countdown to the next attempt.
+At startup, Chromium shows a countdown, then opens the CRG page once the CRG server responds. If the server does not respond, Chromium shows a countdown to the next attempt.
 
 In kiosk mode, the Pi accepts commands from a USB keyboard or through a VNC session that tell Chromium to:
 
@@ -81,7 +81,7 @@ Activate the virtual environment with `source .venv/bin/activate` in each new te
 To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 7 once.
 
 1. **Add the Pi to the Ansible inventory.** Skip this step for a Pi that is already in the inventory.
-   1. Add the hostname to the model group in `inventory/hosts.yml`: `pi5` or `pi4`.
+   1. Add the hostname to the model group in `inventory/hosts.yml`: `pi5`, `pi4`, or `pi3` (Raspberry Pi 3 Model B+ only).
    2. Create `inventory/host_vars/<hostname>.yml` with the Pi's IP address and CRG page. For example:
 
       ```yaml
@@ -91,6 +91,8 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
       ```
 
       A Pi 4 controls a temperature-activated fan connected to GPIO14. For a Pi 4 with other hardware connected to GPIO14, add `pi_config_gpio_fan: false` to this file.
+
+      A Pi 3 Model B+ has 1 GB of RAM. A locked Pi uses RAM to store changes to its file system. The `pi3` group reduces the Chromium disk cache to 20 MB, and a demanding CRG page might exhaust the allocation.
 
 2. **Create the network configuration file.** This writes `build/cloud-init/<hostname>/network-config` files for every Pi in the inventory:
 
@@ -102,7 +104,7 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
 
    | Setting | Value |
    | --- | --- |
-   | Device | Raspberry Pi 5 or Raspberry Pi 4, to match the Pi hardware |
+   | Device | Raspberry Pi 5, Raspberry Pi 4, or Raspberry Pi 3, to match the Pi hardware |
    | Operating system | Raspberry Pi OS (64-bit) |
    | Hostname | The hostname from the inventory, such as `north-wall-pi-1` |
    | User name and password | `rcr` and the shared password |
@@ -112,7 +114,7 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
 
 4. **Copy the network configuration file** to the SD card. Open the `bootfs` volume of the SD card, and replace the default `network-config` file with the `build/cloud-init/<hostname>/network-config` file. Eject the SD card.
 
-5. **Start the Pi.** Insert the SD card, connect the Pi to the network, and connect the display to the HDMI port next to the USB-C power port (HDMI0); the other HDMI port is disabled. Connect the Pi to power. After a few minutes, the Pi responds to pings:
+5. **Start the Pi.** Insert the SD card and connect the Pi to the network. Connect a display to the HDMI port; on a Pi 4 or Pi 5, use the port next to the USB-C power port (HDMI0) - the second HDMI port is disabled. Connect the Pi to power. After a few minutes, the Pi responds to pings:
 
    ```bash
    ping -c 1 10.0.40.X

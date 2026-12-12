@@ -43,14 +43,13 @@
           - "'video=HDMI-A-2:d' in verify_content.cmdline.split()"
           - "'console=tty1' in verify_content.cmdline.split()"
           - (verify_content.policies | from_json).HttpsOnlyMode == 'disallowed'
-          - (verify_content.policies | from_json).DiskCacheSize == 104857600
+          - (verify_content.policies | from_json).DiskCacheSize == (20971520 if 'pi3' in group_names else 104857600)
           - "'--password-store=basic' in verify_content.password_store"
           - "'file:///usr/local/share/kiosk/start.html' in verify_content.kiosk_browser"
           - "'--disable-component-update' in verify_content.kiosk_browser"
           - "'systemd-cat -t chromium' in verify_content.kiosk_browser"
           - "'--enable-logging=stderr' in verify_content.kiosk_browser"
           - ('const target = ' ~ (kiosk_url | to_json) ~ ';') in verify_content.start_page
-          - "'const preloadDelay = 10;' in verify_content.start_page"
           - "'Exec=/usr/local/bin/kiosk-session' in verify_content.kiosk_session.splitlines()"
           - "'wallpaper=/usr/local/share/backgrounds/rcr-background-1.png' in verify_content.desktop_items.splitlines()"
           - "'URL=http://crg:8000/' in verify_content.shortcut.splitlines()"
@@ -78,6 +77,17 @@
           - "'console=serial0,115200' in verify_content.cmdline.split()"
         quiet: true
       when: "'pi5' in group_names"
+
+    - name: Check the Pi 3 boot settings
+      ansible.builtin.assert:
+        that:
+          - "'dtoverlay=disable-wifi' in verify_content.config.splitlines()"
+          - "'dtoverlay=disable-bt' in verify_content.config.splitlines()"
+          - "'enable_uart=0' not in verify_content.config.splitlines()"
+          - "'gpio-fan' not in verify_content.config"
+          - "'console=serial0,115200' in verify_content.cmdline.split()"
+        quiet: true
+      when: "'pi3' in group_names"
 
     - name: Check that automatic package updates are disabled
       ansible.builtin.systemd_service:
