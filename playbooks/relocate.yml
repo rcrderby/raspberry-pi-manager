@@ -1,0 +1,78 @@
+---
+# Moves a Pi staged on one network to its final inventory hostname and IP address.
+# Run with --limit and the Pi's inventory hostname, and -e relocate_from=<the Pi's current IP address>.
+# Unlocks the Pi, applies its final inventory settings, locks it, and shuts it down.
+# The Pi starts with its final inventory hostname and IP address at its next boot.
+- name: Check the relocation
+  hosts: raspberry_pis
+  gather_facts: false
+  tasks:
+    - name: Check the relocation options
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length == 1
+          - relocate_from | default('') | length > 0
+        fail_msg: Run with --limit and one hostname, and -e relocate_from=<the Pi's current IP address>.
+        quiet: true
+      run_once: true
+
+    - name: Connect to the Pi at its staging IP address
+      ansible.builtin.set_fact:
+        ansible_host: "{{ relocate_from }}"
+        network_allow_address_change: true
+        base_reboot: false
+
+    - name: Check the settings
+      ansible.builtin.import_tasks: tasks/check-settings.yml
+
+    - name: Show the final settings to apply
+      ansible.builtin.debug:
+        msg:
+          - "Hostname: {{ inventory_hostname }}"
+          - "Address: {{ network_address }}/{{ network_prefix }}"
+          - "Gateway: {{ network_gateway }}"
+          - "DNS servers: {{ network_nameservers | join(', ') }}"
+          - "CRG page: {{ kiosk_url }}"
+
+    - name: Confirm the final settings
+      ansible.builtin.pause:
+        prompt: >-
+          The Pi at {{ relocate_from }} will adopt these settings the next time it boots.
+          Its new IP address will be: {{ network_address }}.
+          Press Enter to continue, or Ctrl+C and then A to cancel
+
+- name: Unlock
+  hosts: raspberry_pis
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Unlock the Pi
+      ansible.builtin.include_role:
+        name: readonly_os
+        tasks_from: unlock
+
+- name: Configure
+  ansible.builtin.import_playbook: site.yml
+
+- name: Lock
+  hosts: raspberry_pis
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Lock the Pi and shut it down
+      ansible.builtin.include_role:
+        name: readonly_os
+        tasks_from: lock
+      vars:
+        readonly_os_lock_shutdown: true
+
+- name: Report
+  hosts: raspberry_pis
+  gather_facts: false
+  tasks:
+    - name: Report the result
+      ansible.builtin.debug:
+        msg:
+          - "{{ inventory_hostname }} is shutting down."
+          - "The next time it boots, its IP address will be: {{ network_address }}."
+          - It will start in kiosk mode (locked).

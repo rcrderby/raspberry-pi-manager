@@ -26,6 +26,10 @@ argument_specs:
         type: int
         default: 600
         description: Seconds to wait for the Pi to return after a reboot.
+      readonly_os_lock_shutdown:
+        type: bool
+        default: false
+        description: Shut down the Pi instead of rebooting it. The Pi locks at its next boot.
   unlock:
     short_description: Unlocks the Pi
     description:

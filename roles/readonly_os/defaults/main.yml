@@ -1,3 +1,4 @@
 ---
 readonly_os_boot_dir: /boot/firmware
 readonly_os_reboot_timeout: 600
+readonly_os_lock_shutdown: false
