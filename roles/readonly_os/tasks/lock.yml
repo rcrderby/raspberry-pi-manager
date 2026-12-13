@@ -63,6 +63,7 @@
     - name: Reboot into the locked state
       ansible.builtin.reboot:
         reboot_timeout: "{{ readonly_os_reboot_timeout }}"
+      when: not readonly_os_lock_shutdown
 
     - name: Read the new lock state
       ansible.builtin.include_tasks: status.yml
@@ -73,3 +74,17 @@
           - readonly_os_locked
         fail_msg: "{{ inventory_hostname }} did not lock."
         quiet: true
+      when: not readonly_os_lock_shutdown
+
+    - name: Check that the Pi locks at its next boot
+      ansible.builtin.assert:
+        that:
+          - readonly_os_overlay_configured
+          - readonly_os_bootro_configured
+        fail_msg: "{{ inventory_hostname }} is not set to lock at its next boot."
+        quiet: true
+      when: readonly_os_lock_shutdown
+
+    - name: Shut down the Pi
+      community.general.shutdown:
+      when: readonly_os_lock_shutdown

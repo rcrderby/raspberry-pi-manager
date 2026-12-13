@@ -26,9 +26,9 @@ Each role documents its variables in `meta/argument_specs.yml`.
 | `pi_config` | Wi-Fi and Bluetooth disabled (device tree overlays), second HDMI port disabled, SSH and VNC enabled, and on the Pi 4, serial console disabled and fan control on GPIO14 enabled (`pi_config_gpio_fan`) |
 | `desktop` | Wallpaper, desktop shortcuts, and keyboard layout of the desktop session |
 | `kiosk` | Kiosk session: labwc with its own configuration and Chromium only, restarted if it exits; a start page that counts down, then opens the CRG page once the CRG server responds; ignores key combinations that exit kiosk mode, and the mouse pointer is hidden until the mouse moves. Chromium policies, component updates disabled and Chromium's log sent to the journal in the kiosk session, and passwords stored without a keyring |
-| `readonly_os` | Lock (installs the required packages and removes any SSH authorized keys), unlock, and status steps used by `maintenance.yml` |
+| `readonly_os` | Lock (installs the required packages and removes any SSH authorized keys, then reboots, or shuts down with `readonly_os_lock_shutdown`), unlock, and status steps used by `maintenance.yml` and `relocate.yml` |
 
-Changes that need a reboot, such as network changes, reboot the Pi at the end of the play. The `network` role fails if the new address differs from the current address of the interface, unless `network_allow_address_change` is `true`.
+Changes that need a reboot, such as network changes, reboot the Pi at the end of the play. The `network` role fails if the new IP address differs from the current IP address of the interface, unless `network_allow_address_change` is `true`. `relocate.yml` connects to the Pi at the IP address in `relocate_from` and writes the new IP address, which takes effect at the Pi's next boot: it sets `network_allow_address_change` to `true` and `base_reboot` to `false`, and locks with `readonly_os_lock_shutdown`.
 
 ## Checks
 

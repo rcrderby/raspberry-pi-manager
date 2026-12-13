@@ -31,6 +31,7 @@ Unlocking a Pi starts the Raspberry Pi desktop, for maintenance, updates, etc. I
 | --- | --- |
 | `playbooks/cloud-init.yml` | Writes the network configuration for the SD card of each new Pi |
 | `playbooks/maintenance.yml` | Configures, updates, locks, and unlocks Pis |
+| `playbooks/relocate.yml` | Applies the inventory hostname and IP address to a Pi provisioned on a staging network, then shuts it down |
 | `playbooks/site.yml` | Configures unlocked Pis; run by the `maintenance.yml` playbook |
 
 ### Environment Setup
@@ -133,6 +134,54 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
    ```
 
    The playbook configures the Pi, upgrades its packages, and locks the OS. The Pi reboots several times during this process.
+
+### Provisioning a Pi on a Staging Network
+
+A Pi can be provisioned and tested on a staging network with a temporary hostname and IP address, then configured with its final inventory hostname and IP address before it moves to production. It will use its final settings at its next boot.
+
+1. **Add the Pi to the Ansible inventory** file with its final inventory hostname and IP address, as in step 1 of [New Pi Provisioning](#new-pi-provisioning).
+2. **Create the staging inventory** file, `inventory/staging.yml`, with a temporary hostname and an IP address on the staging network. Git ignores this file, so staging settings stay out of the repository. For example:
+
+   ```yaml
+   ---
+   # inventory/staging.yml
+   raspberry_pis:
+     children:
+       pi5:
+         hosts:
+           staging-pi-1:
+             network_address: 192.168.1.250
+             network_gateway: 192.168.1.1
+             network_nameservers:
+               - 192.168.1.1
+             base_hosts:
+               - address: 192.168.1.10
+                 names:
+                   - crg
+             kiosk_url: http://crg:8000/views/wb/?theme=null
+   ```
+
+   Put the Pi in the group for its model, such as `pi5`. Set the `base_hosts` address to the CRG server on the staging network, so the CRG page loads while the Pi is on that network. `relocate.yml` uses only `inventory/hosts.yml`, which uses the production CRG server.
+
+3. **Provision the Pi with the temporary hostname.** Follow steps 2–7 of [New Pi Provisioning](#new-pi-provisioning), with `staging-pi-1` as the hostname and `192.168.1.250` as the IP address. Add both inventories to each `ansible-playbook` command:
+
+   ```bash
+   ansible-playbook -i inventory/hosts.yml -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
+   ```
+
+4. **Apply the final inventory hostname and IP address.** Run `relocate.yml` with `--limit` and the inventory hostname, and `relocate_from` with the staging IP address:
+
+   ```bash
+   ansible-playbook playbooks/relocate.yml --ask-pass --ask-become-pass --limit north-wall-pi-1 -e relocate_from=192.168.1.250
+   ```
+
+   The playbook shows the settings it will apply and waits for confirmation. It then unlocks the Pi, applies its inventory settings, locks it, and shuts it down. The Pi is not reachable at the staging address after it shuts down, so check the settings before confirming.
+
+5. **Start the Pi on the production Pi network.** Remove the old host key if the Pi uses an IP address that was previously in use, as in step 6 of [New Pi Provisioning](#new-pi-provisioning). The next Pi staged at the same staging address needs the same step for the staging address:
+
+   ```bash
+   ssh-keygen -R 192.168.1.250
+   ```
 
 ### Pi Maintenance
 
