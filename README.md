@@ -31,16 +31,22 @@ Unlocking a Pi starts the Raspberry Pi desktop, for maintenance, updates, etc. I
 | --- | --- |
 | `playbooks/cloud-init.yml` | Writes the network configuration for the SD card of each new Pi |
 | `playbooks/maintenance.yml` | Configures, updates, locks, and unlocks Pis |
-| `playbooks/relocate.yml` | Applies the inventory hostname and IP address to a Pi provisioned on a staging network, then shuts it down |
+| `playbooks/relocate.yml` | Applies the production hostname and IP address to a Pi provisioned on a staging network, then shuts it down |
 | `playbooks/site.yml` | Configures unlocked Pis; run by the `maintenance.yml` playbook |
 
 ### Environment Setup
 
-The playbooks run from a computer on the same network as the Pis. Provisioning a new Pi requires Internet access to install required packages. Without Internet access, the playbook stops before making changes to a Pi. During maintenance, a Pi without Internet access skips the package upgrade. Run all Ansible commands from the root of the repository.
+Run the playbooks from a computer on the same network as the Pis. Run all Ansible commands from the root of the repository.
+
+> [!IMPORTANT]
+> Provisioning a new Pi requires Internet access to install required packages. The playbook will not configure a Pi that fails an Internet access check.
 
 #### Credentials
 
-All Pis share one password for the user `rcr`. Ansible prompts for the password for SSH connectivity, and again for sudo access; press Enter at the sudo prompt to use the same password.
+All Pis share the user ID `rcr`. Ansible prompts for a password for SSH connectivity, and again for sudo access; press Enter at the sudo prompt to use the same password.
+
+> [!TIP]
+> To configure a different, shared user ID, change the value for the `ansible_user` variable in `inventory/group_vars/raspberry_pis.yml`.
 
 #### Development Container
 
@@ -79,11 +85,11 @@ Activate the virtual environment with `source .venv/bin/activate` in each new te
 
 ### New Pi Provisioning
 
-To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 7 once.
+To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 7 one time.
 
 1. **Add the Pi to the Ansible inventory.** Skip this step for a Pi that is already in the inventory.
-   1. Add the hostname to the model group in `inventory/hosts.yml`: `pi5`, `pi4`, or `pi3` (Raspberry Pi 3 Model B+ only).
-   2. Create `inventory/host_vars/<hostname>.yml` with the Pi's IP address and CRG page. For example:
+   1. Add the Pi's hostname to the model group in `inventory/hosts.yml`: `pi5`, `pi4`, or `pi3` (Raspberry Pi 3 Model B+ only).
+   2. Create `inventory/host_vars/<hostname>.yml` with the Pi's IP address and CRG page URL. For example:
 
       ```yaml
       ---
@@ -91,9 +97,13 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
       kiosk_url: http://crg:8000/views/wb/?theme=null
       ```
 
-      A Pi 4 controls a temperature-activated fan connected to GPIO14. For a Pi 4 with other hardware connected to GPIO14, add `pi_config_gpio_fan: false` to this file.
+      > [!TIP]
+      > A Pi 4 controls a temperature-activated fan connected to GPIO14. For a Pi 4 with other hardware connected to GPIO14, add `pi_config_gpio_fan: false` to this file.
 
-      A Pi 3 Model B+ has 1 GB of RAM. A locked Pi uses RAM to store changes to its file system. The `pi3` group reduces the Chromium disk cache to 20 MB, and a demanding CRG page might exhaust the allocation.
+      <!-- Callout separator to comply with markdownlint MD028 -->
+
+      > [!NOTE]
+      > A Pi 3 Model B+ has 1 GB of RAM. A locked Pi uses RAM to store changes to its file system. The `pi3` group reduces the Chromium disk cache to 20 MB, and a demanding CRG page might exhaust the allocation.
 
 2. **Create the network configuration file.** This writes `build/cloud-init/<hostname>/network-config` files for every Pi in the inventory:
 
@@ -101,50 +111,61 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
    ansible-playbook playbooks/cloud-init.yml
    ```
 
+   > [!TIP]
+   > Use the `--limit` parameter to create network configuration files for specific Pis or inventory groups.
+
 3. **Write the Raspberry Pi OS to the SD card** with [Raspberry Pi Imager](https://www.raspberrypi.com/software/):
 
    | Setting | Value |
    | --- | --- |
    | Device | Raspberry Pi 5, Raspberry Pi 4, or Raspberry Pi 3, to match the Pi hardware |
    | Operating system | Raspberry Pi OS (64-bit) |
-   | Hostname | The hostname from the inventory, such as `north-wall-pi-1` |
-   | User name and password | `rcr` and the shared password |
+   | Hostname | The Pi's hostname from the inventory, such as `north-wall-pi-1` |
+   | User name and password | `rcr` and the password |
    | Wi-Fi | None |
    | SSH | Enabled, with password authentication |
    | Raspberry Pi Connect | Disabled |
 
 4. **Copy the network configuration file** to the SD card. Open the `bootfs` volume of the SD card, and replace the default `network-config` file with the `build/cloud-init/<hostname>/network-config` file. Eject the SD card.
 
-5. **Start the Pi.** Insert the SD card and connect the Pi to the network. Connect a display to the HDMI port; on a Pi 4 or Pi 5, use the port next to the USB-C power port (HDMI0) - the second HDMI port is disabled. Connect the Pi to power. After a few minutes, the Pi responds to pings:
+5. **Start the Pi.** Insert the SD card and connect the Pi to the network. Connect a display to the HDMI port.
+
+   > [!IMPORTANT]
+   > On a Pi 4 or Pi 5, use the HDMI port next to the USB-C power port (HDMI0). The playbook disables the second HDMI port (HDMI1).
+
+   Connect the Pi to power. After a few minutes, the Pi responds to pings:
 
    ```bash
    ping -c 1 10.0.40.X
    ```
 
-6. **Remove the old host key** if the Pi uses an IP address that was previously in use:
+6. **Remove the old SSH host key** if the Pi uses an IP address that was previously in use:
 
    ```bash
    ssh-keygen -R 10.0.40.X
    ```
 
-7. **Configure and lock the Pi.** Run `maintenance.yml` with the `--limit` parameter and the hostname. To provision several Pis, separate the hostnames with commas, or omit the `--limit` parameter to provision every Pi in the inventory:
+7. **Configure and lock the Pi.** Run `maintenance.yml` with the `--limit` parameter and the Pi's hostname. To provision several Pis, separate the hostnames with commas, or omit the `--limit` parameter to provision every Pi in the inventory:
 
    ```bash
    ansible-playbook playbooks/maintenance.yml --ask-pass --ask-become-pass --limit north-wall-pi-1
    ```
 
-   The playbook configures the Pi, upgrades its packages, and locks the OS. The Pi reboots several times during this process.
+   The playbook configures the Pi, upgrades its packages, and locks the OS.
+
+   > [!NOTE]
+   > The Pi reboots several times during this process.
 
 ### Provisioning a Pi on a Staging Network
 
-A Pi can be provisioned and tested on a staging network with a temporary hostname and IP address, then configured with its final inventory hostname and IP address before it moves to production. It will use its final settings at its next boot.
+A Pi can be provisioned on a staging network with a temporary hostname and IP address, and optionally tested with a staging CRG server. Afterward, the `relocate.yml` playbook configures the staged Pi with its production hostname and IP address.
 
-1. **Add the Pi to the Ansible inventory** file with its final inventory hostname and IP address, as in step 1 of [New Pi Provisioning](#new-pi-provisioning).
-2. **Create the staging inventory** file, `inventory/staging.yml`, with a temporary hostname and an IP address on the staging network. Git ignores this file, so staging settings stay out of the repository. For example:
+1. **Prepare the production inventory values.** Add the Pi's production hostname to `inventory/hosts.yml`, and use the production hostname to create `inventory/host_vars/<hostname>.yml` with the production IP address, as in step 1 of [New Pi Provisioning](#new-pi-provisioning).
+2. **Create a staging inventory file** named `inventory/staging.yml`, with a temporary hostname and an IP address on the staging network.
 
    ```yaml
    ---
-   # inventory/staging.yml
+   # inventory/staging.yml example
    raspberry_pis:
      children:
        pi5:
@@ -154,30 +175,48 @@ A Pi can be provisioned and tested on a staging network with a temporary hostnam
              network_gateway: 192.168.1.1
              network_nameservers:
                - 192.168.1.1
+             kiosk_url: http://crg:8000/views/wb/?theme=null
+             # Optional staging network CRG server
              base_hosts:
                - address: 192.168.1.10
                  names:
                    - crg
-             kiosk_url: http://crg:8000/views/wb/?theme=null
    ```
 
-   Put the Pi in the group for its model, such as `pi5`. Set the `base_hosts` address to the CRG server on the staging network, so the CRG page loads while the Pi is on that network. `relocate.yml` uses only `inventory/hosts.yml`, which uses the production CRG server.
+   > [!NOTE]
+   > Git ignores `inventory/staging.yml`.
 
-3. **Provision the Pi with the temporary hostname.** Follow steps 2–7 of [New Pi Provisioning](#new-pi-provisioning), with `staging-pi-1` as the hostname and `192.168.1.250` as the IP address. Add both inventories to each `ansible-playbook` command:
+   Put the Pi in a group for its model, such as `pi5`, and set a `kiosk_url`. If you have a CRG server on your staging network, use the `base_hosts` section to set its IP address and hostname.
+
+3. **Provision the Pi with its temporary hostname.** Follow steps 2–7 of [New Pi Provisioning](#new-pi-provisioning), using the Pi's temporary hostname and IP address. Add `-i inventory/staging.yml` to each `ansible-playbook` command to bypass the production inventory file (`inventory/hosts.yml`) during staging.
+
+   In step 2, `cloud-init.yml` writes `build/cloud-init/staging-pi-1/network-config` with the staging network settings. Copy that file to the SD card, as in step 4 of of [New Pi Provisioning](#new-pi-provisioning).
+
+   >![WARNING]
+   >Do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so may make the Pi unreachable on the staging network:
 
    ```bash
-   ansible-playbook -i inventory/hosts.yml -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
+   ansible-playbook -i inventory/staging.yml playbooks/cloud-init.yml --limit staging-pi-1
    ```
 
-4. **Apply the final inventory hostname and IP address.** Run `relocate.yml` with `--limit` and the inventory hostname, and `relocate_from` with the staging IP address:
+   In step 7 of of [New Pi Provisioning](#new-pi-provisioning), use the temporary hostname to run `maintenance.yml`:
+
+   ```bash
+   ansible-playbook -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
+   ```
+
+4. **Apply the production hostname and IP address.** After the Pi completes its provisioning on the staging network, run `relocate.yml` with the `--limit` parameter with the Pi's production hostname. Also, use the `-e` parameter and add `relocate_from` with the Pi's staging IP address:
 
    ```bash
    ansible-playbook playbooks/relocate.yml --ask-pass --ask-become-pass --limit north-wall-pi-1 -e relocate_from=192.168.1.250
    ```
 
-   The playbook shows the settings it will apply and waits for confirmation. It then unlocks the Pi, applies its inventory settings, locks it, and shuts it down. The Pi is not reachable at the staging address after it shuts down, so check the settings before confirming.
+   The playbook shows the new settings it will apply to the staged Pi and waits for confirmation. Afterward, the playbook unlocks the Pi, it applies its production inventory settings, locks it, and shuts it down.
 
-5. **Start the Pi on the production Pi network.** Remove the old host key if the Pi uses an IP address that was previously in use, as in step 6 of [New Pi Provisioning](#new-pi-provisioning). The next Pi staged at the same staging address needs the same step for the staging address:
+   > [!WARNING]
+   > The Pi is not reachable at the staging IP address after it shuts down, so verify the production settings before confirming.
+
+5. **Start the Pi on the production Pi network.** Remove the old SSH host key if the Pi uses an IP address that was previously in use, as in step 6 of [New Pi Provisioning](#new-pi-provisioning). To stage another Pi with the same staging network IP address, first remove the old SSH host key:
 
    ```bash
    ssh-keygen -R 192.168.1.250
@@ -206,15 +245,17 @@ ansible-playbook playbooks/maintenance.yml --ask-pass --ask-become-pass --limit 
 | Show the lock state | `-e maintenance_mode=status` | Reports `<hostname> is locked.` or `<hostname> is unlocked.` |
 | Replace or re-image an SD card | Not applicable | Follow steps 2–7 of [New Pi Provisioning](#new-pi-provisioning) |
 
-Note: a Pi without Internet access skips the package upgrade, and the playbook displays the cause. The other maintenance tasks, including locking, work without Internet access.
+> [!NOTE]
+> A Pi without Internet access skips the package upgrade, and the playbook displays the reason. The other maintenance tasks, including locking, work without Internet access.
 
-The package upgrade runs in steps, and the playbook reports the result of each step for each Pi: it lists the packages to upgrade, downloads them, installs them, and reports the number of packages upgraded. Each task shows its start time and how long the previous task took, plus the `TASKS RECAP` at the end lists the slowest tasks. To watch the packages install on a Pi while the playbook runs, open a new terminal window and connect to a PI with its IP address:
+The package upgrade runs in steps, and the playbook reports the result of each step for each Pi: it lists the packages to upgrade, downloads them, installs them, and reports the number of packages upgraded. Each task shows its start time and how long the previous task took, plus the `TASKS RECAP` at the end lists the slowest tasks. To watch the packages install on a Pi while the playbook runs, open a new terminal window and connect to the Pi with its IP address:
 
 ```bash
 ssh -t rcr@10.0.40.X sudo tail -f /var/log/apt/term.log
 ```
 
-Locking a Pi removes its SSH authorized keys, so a key added to an unlocked Pi does not persist. A key added to a locked Pi lasts until the next reboot.
+> [!NOTE]
+> Locking a Pi removes its SSH authorized keys. Adding SSH authorized keys to a locked Pi lasts until its next reboot.
 
 If one or more Pis have configuration failures or cannot be reached, the playbook continues running against the other Pis, and lists any failures in the `PLAY RECAP`. After resolving any problems, run the playbook again with `--limit` and the hostnames of the Pis that reported failures.
 
