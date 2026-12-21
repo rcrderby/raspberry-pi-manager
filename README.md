@@ -32,21 +32,21 @@ Unlocking a Pi starts the Raspberry Pi desktop, for maintenance, updates, etc. I
 | `playbooks/cloud-init.yml` | Writes the network configuration for the SD card of each new Pi |
 | `playbooks/maintenance.yml` | Configures, updates, locks, and unlocks Pis |
 | `playbooks/relocate.yml` | Applies the production hostname and IP address to a Pi provisioned on a staging network, then shuts it down |
-| `playbooks/site.yml` | Configures unlocked Pis; run by the `maintenance.yml` playbook |
+| `playbooks/site.yml` | Configures unlocked Pis; run by the `playbooks/maintenance.yml` and `playbooks/relocate.yml` playbooks |
 
 ### Environment Setup
 
 Run the playbooks from a computer on the same network as the Pis. Run all Ansible commands from the root of the repository.
 
 > [!IMPORTANT]
-> Provisioning a new Pi requires Internet access to install required packages. The playbook will not configure a Pi that fails an Internet access check.
+> Provisioning a new Pi requires Internet access to install required packages. The playbook does not configure a Pi that fails an Internet access check.
 
 #### Credentials
 
-All Pis share the user ID `rcr`. Ansible prompts for a password for SSH connectivity, and again for sudo access; press Enter at the sudo prompt to use the same password.
+All Pis share the user ID `rcr` and a password. Ansible prompts for the password for SSH connectivity, and again for sudo access; press Enter at the sudo prompt to use the same password.
 
 > [!TIP]
-> To configure a different, shared user ID, change the value for the `ansible_user` variable in `inventory/group_vars/raspberry_pis.yml`.
+> To use a different shared user ID, change the value for the `ansible_user` variable in `inventory/group_vars/raspberry_pis.yml`. Use the same user ID in Raspberry Pi Imager, and in place of `rcr` in SSH command examples.
 
 #### Development Container
 
@@ -85,7 +85,7 @@ Activate the virtual environment with `source .venv/bin/activate` in each new te
 
 ### New Pi Provisioning
 
-To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 7 one time.
+To provision several Pis at once, complete step 1 for each Pi, run step 2 once, repeat steps 3–6 for each Pi, then run step 7 once.
 
 1. **Add the Pi to the Ansible inventory.** Skip this step for a Pi that is already in the inventory.
    1. Add the Pi's hostname to the model group in `inventory/hosts.yml`: `pi5`, `pi4`, or `pi3` (Raspberry Pi 3 Model B+ only).
@@ -121,7 +121,7 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
    | Device | Raspberry Pi 5, Raspberry Pi 4, or Raspberry Pi 3, to match the Pi hardware |
    | Operating system | Raspberry Pi OS (64-bit) |
    | Hostname | The Pi's hostname from the inventory, such as `north-wall-pi-1` |
-   | User name and password | `rcr` and the password |
+   | User name and password | `rcr` and the [shared password](#credentials) |
    | Wi-Fi | None |
    | SSH | Enabled, with password authentication |
    | Raspberry Pi Connect | Disabled |
@@ -145,7 +145,7 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
    ssh-keygen -R 10.0.40.X
    ```
 
-7. **Configure and lock the Pi.** Run `maintenance.yml` with the `--limit` parameter and the Pi's hostname. To provision several Pis, separate the hostnames with commas, or omit the `--limit` parameter to provision every Pi in the inventory:
+7. **Configure and lock the Pi.** Run `playbooks/maintenance.yml` with the `--limit` parameter and the Pi's hostname. To provision several Pis, separate the hostnames with commas, or omit the `--limit` parameter to provision every Pi in the inventory:
 
    ```bash
    ansible-playbook playbooks/maintenance.yml --ask-pass --ask-become-pass --limit north-wall-pi-1
@@ -158,10 +158,11 @@ To provision several Pis at once, repeat steps 1–6 for each Pi, then run step 
 
 ### Provisioning a Pi on a Staging Network
 
-A Pi can be provisioned on a staging network with a temporary hostname and IP address, and optionally tested with a staging CRG server. Afterward, the `relocate.yml` playbook configures the staged Pi with its production hostname and IP address.
+A Pi can be provisioned on a staging network with a temporary hostname and IP address, and optionally tested with a staging CRG server. Afterward, the `playbooks/relocate.yml` playbook configures the staged Pi with its production hostname and IP address.
 
 1. **Prepare the production inventory values.** Add the Pi's production hostname to `inventory/hosts.yml`, and use the production hostname to create `inventory/host_vars/<hostname>.yml` with the production IP address, as in step 1 of [New Pi Provisioning](#new-pi-provisioning).
-2. **Create a staging inventory file** named `inventory/staging.yml`, with a temporary hostname and an IP address on the staging network.
+
+2. **Create a staging inventory file** named `inventory/staging.yml`. Set a temporary hostname value (the first sub-key under `hosts`), plus staging network values for `network_address`, `network_prefix`, `network_gateway`. Add at least one value to the `network_nameservers` list.
 
    ```yaml
    ---
@@ -170,8 +171,11 @@ A Pi can be provisioned on a staging network with a temporary hostname and IP ad
      children:
        pi5:
          hosts:
+           # Example temporary hostname
            staging-pi-1:
+             # Example staging network values
              network_address: 192.168.1.250
+             network_prefix: 24
              network_gateway: 192.168.1.1
              network_nameservers:
                - 192.168.1.1
@@ -190,28 +194,33 @@ A Pi can be provisioned on a staging network with a temporary hostname and IP ad
 
 3. **Provision the Pi with its temporary hostname.** Follow steps 2–7 of [New Pi Provisioning](#new-pi-provisioning), using the Pi's temporary hostname and IP address. Add `-i inventory/staging.yml` to each `ansible-playbook` command to bypass the production inventory file (`inventory/hosts.yml`) during staging.
 
-   In step 2, `cloud-init.yml` writes `build/cloud-init/staging-pi-1/network-config` with the staging network settings. Copy that file to the SD card, as in step 4 of of [New Pi Provisioning](#new-pi-provisioning).
-
-   >![WARNING]
-   >Do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so may make the Pi unreachable on the staging network:
+   In step 2, run `playbooks/cloud-init.yml` with the staging inventory file to create `network-config` files with the staging network settings:
 
    ```bash
    ansible-playbook -i inventory/staging.yml playbooks/cloud-init.yml --limit staging-pi-1
    ```
 
-   In step 7 of of [New Pi Provisioning](#new-pi-provisioning), use the temporary hostname to run `maintenance.yml`:
+   Copy the Pi's file, for example, `build/cloud-init/staging-pi-1/network-config`, to the SD card, as in step 4 of [New Pi Provisioning](#new-pi-provisioning).
+
+   > [!WARNING]
+   > Do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
+
+   In step 7 of [New Pi Provisioning](#new-pi-provisioning), use the temporary hostname to run `playbooks/maintenance.yml`:
 
    ```bash
    ansible-playbook -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
    ```
 
-4. **Apply the production hostname and IP address.** After the Pi completes its provisioning on the staging network, run `relocate.yml` with the `--limit` parameter with the Pi's production hostname. Also, use the `-e` parameter and add `relocate_from` with the Pi's staging IP address:
+4. **Apply the production hostname and IP address.** After the Pi completes its provisioning on the staging network, run `playbooks/relocate.yml` with `--limit` and the Pi's production hostname. Also use `-e relocate_from=` and the Pi's staging IP address:
 
    ```bash
    ansible-playbook playbooks/relocate.yml --ask-pass --ask-become-pass --limit north-wall-pi-1 -e relocate_from=192.168.1.250
    ```
 
-   The playbook shows the new settings it will apply to the staged Pi and waits for confirmation. Afterward, the playbook unlocks the Pi, it applies its production inventory settings, locks it, and shuts it down.
+   > [!IMPORTANT]
+   > `playbooks/relocate.yml` configures one Pi per run. To relocate several Pis, run it once for each Pi, with that Pi's production hostname and staging IP address.
+
+   The playbook shows the new settings it will apply to the staged Pi and waits for confirmation. Afterward, the playbook unlocks the Pi, applies its production inventory settings, locks it, and shuts it down.
 
    > [!WARNING]
    > The Pi is not reachable at the staging IP address after it shuts down, so verify the production settings before confirming.
@@ -255,7 +264,7 @@ ssh -t rcr@10.0.40.X sudo tail -f /var/log/apt/term.log
 ```
 
 > [!NOTE]
-> Locking a Pi removes its SSH authorized keys. Adding SSH authorized keys to a locked Pi lasts until its next reboot.
+> Locking a Pi removes its SSH authorized keys. A locked Pi does not retain new keys after a reboot.
 
 If one or more Pis have configuration failures or cannot be reached, the playbook continues running against the other Pis, and lists any failures in the `PLAY RECAP`. After resolving any problems, run the playbook again with `--limit` and the hostnames of the Pis that reported failures.
 
