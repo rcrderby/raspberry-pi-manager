@@ -208,7 +208,7 @@ You can provision a Pi on a staging network with a temporary hostname and IP add
 
 1. Create the file `inventory/staging.yml`.
 2. Create a group for the Pi's model, such as `pi5`.
-3. Set a temporary hostname value for the Pi as the first sub-key under `hosts`.
+3. Set a temporary hostname for the Pi as a key under `hosts`. Add one key for each Pi you stage.
 4. Set staging network values for `network_address`, `network_prefix`, and `network_gateway`.
 5. Add at least one value to the `network_nameservers` list.
 6. Set a `kiosk_url`.
@@ -244,20 +244,20 @@ raspberry_pis:
 
 #### Step 3: Provision the Pi with its temporary hostname
 
-1. Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configuration-file), using the Pi's temporary hostname and IP address. Add `-i inventory/staging.yml` to each `ansible-playbook` command to bypass the production inventory file (`inventory/hosts.yml`) during staging.
+Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configuration-file), using the Pi's temporary hostname and IP address. Add `-i inventory/staging.yml` to each `ansible-playbook` command to bypass the production inventory file (`inventory/hosts.yml`) during staging. These steps differ from New Pi Provisioning:
 
-2. In [step 2 of New Pi Provisioning](#step-2-create-the-network-configuration-file), run `playbooks/cloud-init.yml` with the staging inventory file to create `network-config` files with the staging network settings:
+1. In [step 2 of New Pi Provisioning](#step-2-create-the-network-configuration-file), run `playbooks/cloud-init.yml` with the staging inventory file to create `network-config` files with the staging network settings:
 
    ```bash
    ansible-playbook -i inventory/staging.yml playbooks/cloud-init.yml --limit staging-pi-1
    ```
 
-3. Copy the Pi's file, for example, `build/cloud-init/staging-pi-1/network-config`, to the SD card, as in [step 4 of New Pi Provisioning](#step-4-copy-the-network-configuration-file-to-the-sd-card).
+2. In [step 4 of New Pi Provisioning](#step-4-copy-the-network-configuration-file-to-the-sd-card), copy the Pi's file, for example, `build/cloud-init/staging-pi-1/network-config`, to the SD card.
 
    > [!WARNING]
    > Do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
 
-4. In [step 7 of New Pi Provisioning](#step-7-configure-and-lock-the-pi), use the temporary hostname to run `playbooks/maintenance.yml`:
+3. In [step 7 of New Pi Provisioning](#step-7-configure-and-lock-the-pi), use the temporary hostname to run `playbooks/maintenance.yml`:
 
    ```bash
    ansible-playbook -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
@@ -281,17 +281,19 @@ The playbook shows the new settings it will apply to the staged Pi and waits for
 
 #### Step 5: Start the Pi on the production Pi network
 
-Remove the old SSH host key if the Pi's production IP address was previously in use, as in [step 6 of New Pi Provisioning](#step-6-remove-the-old-ssh-host-key):
+1. Connect the Pi to the production network and power it on. It boots with its production hostname and IP address, in kiosk mode.
+2. If the Pi's production IP address was previously in use, remove the old SSH host key, as in [step 6 of New Pi Provisioning](#step-6-remove-the-old-ssh-host-key):
 
-```bash
-ssh-keygen -R 10.0.40.X
-```
+   ```bash
+   ssh-keygen -R 10.0.40.X
+   ```
 
-To stage another Pi with the same staging IP address, first remove the old SSH host key for the staging IP address:
-
-```bash
-ssh-keygen -R 192.168.1.250
-```
+> [!TIP]
+> To stage another Pi with the same staging IP address, first remove the old SSH host key for the staging IP address:
+>
+> ```bash
+> ssh-keygen -R 192.168.1.250
+> ```
 
 ### Pi Maintenance
 
@@ -314,7 +316,7 @@ ansible-playbook playbooks/maintenance.yml --ask-pass --ask-become-pass --limit 
 | Unlock for work on the desktop | `-e maintenance_mode=unlock` | Reboots into the desktop |
 | Lock after work on the desktop | `-e maintenance_mode=lock` | Removes SSH authorized keys and reboots into kiosk mode |
 | Show the lock state | `-e maintenance_mode=status` | Reports `<hostname> is locked.` or `<hostname> is unlocked.` |
-| Replace or re-image an SD card | Not applicable | Follow steps 2-7 of [New Pi Provisioning](#new-pi-provisioning) |
+| Replace or re-image an SD card | Not applicable | Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configuration-file) |
 
 > [!NOTE]
 > A Pi without Internet access skips the package upgrade, and the playbook displays the reason. The other maintenance tasks, including locking, work without Internet access.
