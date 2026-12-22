@@ -105,7 +105,7 @@ Follow steps 1-7 to provision a single Pi. To provision several Pis at once:
 - Repeat steps 3-6 once for each Pi.
 - Run step 7 once.
 
-#### Step 1: Add the Pi to the Ansible inventory
+#### Step 1: Add the Pi to the Ansible Inventory
 
 > [!NOTE]
 > Skip this step for a Pi that is already in the inventory.
@@ -127,7 +127,7 @@ Follow steps 1-7 to provision a single Pi. To provision several Pis at once:
 > [!NOTE]
 > A Pi 3 Model B+ has 1 GB of RAM. A locked Pi uses RAM to store changes to its file system. The `pi3` group reduces the Chromium disk cache to 20 MB, and a demanding CRG page might exhaust the allocation.
 
-#### Step 2: Create the network configuration file
+#### Step 2: Create the Network Configuration File
 
 `playbooks/cloud-init.yml` writes `build/cloud-init/<hostname>/network-config` files for every Pi in the inventory:
 
@@ -138,7 +138,7 @@ ansible-playbook playbooks/cloud-init.yml
 > [!TIP]
 > Use the `--limit` parameter to create network configuration files for specific Pis or inventory groups.
 
-#### Step 3: Write Raspberry Pi OS to the SD card
+#### Step 3: Write Raspberry Pi OS to the SD Card
 
 Use [Raspberry Pi Imager](https://www.raspberrypi.com/software/) with these settings:
 
@@ -152,7 +152,7 @@ Use [Raspberry Pi Imager](https://www.raspberrypi.com/software/) with these sett
 | SSH | Enabled, with password authentication |
 | Raspberry Pi Connect | Disabled |
 
-#### Step 4: Copy the network configuration file to the SD card
+#### Step 4: Copy the Network Configuration File to the SD Card
 
 1. Open the `bootfs` volume of the SD card.
 2. Replace the default `network-config` file with the `build/cloud-init/<hostname>/network-config` file.
@@ -173,7 +173,7 @@ Use [Raspberry Pi Imager](https://www.raspberrypi.com/software/) with these sett
    ping -c 1 10.0.40.X
    ```
 
-#### Step 6: Remove the old SSH host key
+#### Step 6: Remove the Old SSH Host Key
 
 Required if the IP address was previously in use. This is necessary if you replace or re-image a Pi and use the same IP address.
 
@@ -181,7 +181,7 @@ Required if the IP address was previously in use. This is necessary if you repla
 ssh-keygen -R 10.0.40.X
 ```
 
-#### Step 7: Configure and lock the Pi
+#### Step 7: Configure and Lock the Pi
 
 Run the `playbooks/maintenance.yml` playbook with the `--limit` parameter and the Pi's hostname. To provision several Pis, separate the hostnames with commas, or omit the `--limit` parameter to provision every Pi in the inventory:
 
@@ -198,12 +198,12 @@ The playbook configures the Pi, upgrades its packages, and locks the OS.
 
 You can provision a Pi on a staging network with a temporary hostname and IP address. If you have a CRG server on the staging network, you can configure the Pi to attempt to connect to it for testing purposes. Afterward, the `playbooks/relocate.yml` playbook configures the staged Pi with its production hostname and IP address.
 
-#### Step 1: Prepare the production inventory values
+#### Step 1: Prepare the Production Inventory Values
 
 1. Add the Pi's production hostname to `inventory/hosts.yml`.
 2. Use the production hostname to create `inventory/host_vars/<hostname>.yml` with the production IP address, as in [step 1 of New Pi Provisioning](#step-1-add-the-pi-to-the-ansible-inventory).
 
-#### Step 2: Create a staging inventory file
+#### Step 2: Create a Staging Inventory File
 
 1. Create the file `inventory/staging.yml`.
 2. Create a group for the Pi's model, such as `pi5`.
@@ -241,7 +241,7 @@ raspberry_pis:
 > [!NOTE]
 > Git ignores `inventory/staging.yml`.
 
-#### Step 3: Provision the Pi with its temporary hostname
+#### Step 3: Provision the Pi with Its Temporary Hostname
 
 Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configuration-file), using the Pi's temporary hostname and IP address. Add `-i inventory/staging.yml` to each `ansible-playbook` command to bypass the production inventory file (`inventory/hosts.yml`) during staging. These steps differ from New Pi Provisioning:
 
@@ -259,9 +259,9 @@ Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configurati
    ```
 
 > [!CAUTION]
-> In step 4, do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
+> In [step 4 of New Pi Provisioning](#step-4-copy-the-network-configuration-file-to-the-sd-card), do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
 
-#### Step 4: Apply the production hostname and IP address
+#### Step 4: Apply the Production Hostname and IP Address
 
 After the Pi completes its provisioning on the staging network, run `playbooks/relocate.yml` with `--limit` and the Pi's production hostname. Also use `-e relocate_from=` and the Pi's staging IP address:
 
@@ -277,7 +277,7 @@ The playbook shows the new settings it will apply to the staged Pi and waits for
 > [!WARNING]
 > The Pi is not reachable at the staging IP address after it shuts down, so verify the production settings before confirming.
 
-#### Step 5: Start the Pi on the production Pi network
+#### Step 5: Start the Pi on the Production Pi Network
 
 1. Connect the Pi to the production network and power it on. It boots with its production hostname and IP address, in kiosk mode.
 2. If the Pi's production IP address was previously in use, remove the old SSH host key, as in [step 6 of New Pi Provisioning](#step-6-remove-the-old-ssh-host-key):
