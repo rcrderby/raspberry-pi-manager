@@ -119,13 +119,13 @@ Follow steps 1-7 to provision a single Pi. To provision several Pis at once:
    kiosk_url: http://crg:8000/views/wb/?theme=null
    ```
 
-   > [!TIP]
-   > A Pi 4 controls a temperature-activated fan connected to GPIO14. For a Pi 4 with other hardware connected to GPIO14, add `pi_config_gpio_fan: false` to this file.
+> [!TIP]
+> A Pi 4 controls a temperature-activated fan connected to GPIO14. For a Pi 4 with other hardware connected to GPIO14, add `pi_config_gpio_fan: false` to its `host_vars` file.
 
-   <!-- Callout separator to comply with markdownlint MD028 -->
+<!-- Callout separator to comply with markdownlint MD028 -->
 
-   > [!NOTE]
-   > A Pi 3 Model B+ has 1 GB of RAM. A locked Pi uses RAM to store changes to its file system. The `pi3` group reduces the Chromium disk cache to 20 MB, and a demanding CRG page might exhaust the allocation.
+> [!NOTE]
+> A Pi 3 Model B+ has 1 GB of RAM. A locked Pi uses RAM to store changes to its file system. The `pi3` group reduces the Chromium disk cache to 20 MB, and a demanding CRG page might exhaust the allocation.
 
 #### Step 2: Create the network configuration file
 
@@ -160,13 +160,12 @@ Use [Raspberry Pi Imager](https://www.raspberrypi.com/software/) with these sett
 
 #### Step 5: Boot the Pi
 
+> [!IMPORTANT]
+> On a Pi 4 or Pi 5, use the HDMI port next to the USB-C power port (HDMI0). The playbook disables the second HDMI port (HDMI1).
+
 1. Insert the SD card.
 2. Connect the Pi to the network.
 3. Connect a display to the HDMI port.
-
-   > [!IMPORTANT]
-   > On a Pi 4 or Pi 5, use the HDMI port next to the USB-C power port (HDMI0). The playbook disables the second HDMI port (HDMI1).
-
 4. Connect the Pi to power and boot it.
 5. After a few minutes, test network connectivity to the Pi with the `ping` utility:
 
@@ -253,15 +252,14 @@ Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configurati
    ```
 
 2. In [step 4 of New Pi Provisioning](#step-4-copy-the-network-configuration-file-to-the-sd-card), copy the Pi's file, for example, `build/cloud-init/staging-pi-1/network-config`, to the SD card.
-
-   > [!WARNING]
-   > Do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
-
 3. In [step 7 of New Pi Provisioning](#step-7-configure-and-lock-the-pi), use the temporary hostname to run `playbooks/maintenance.yml`:
 
    ```bash
    ansible-playbook -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
    ```
+
+> [!WARNING]
+> In step 4, do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
 
 #### Step 4: Apply the production hostname and IP address
 
