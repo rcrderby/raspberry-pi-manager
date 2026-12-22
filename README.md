@@ -243,20 +243,22 @@ raspberry_pis:
 
 #### Step 3: Provision the Pi with Its Temporary Hostname
 
-Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configuration-file), using the Pi's temporary hostname and IP address. Add `-i inventory/staging.yml` to each `ansible-playbook` command to bypass the production inventory file (`inventory/hosts.yml`) during staging. These steps differ from New Pi Provisioning:
+Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configuration-file), with the changes below. Add `-i inventory/staging.yml` to each `ansible-playbook` command to bypass the production inventory file (`inventory/hosts.yml`) during staging.
 
-1. In [step 2 of New Pi Provisioning](#step-2-create-the-network-configuration-file), run `playbooks/cloud-init.yml` with the staging inventory file to create `network-config` files with the staging network settings:
+- **[Step 2](#step-2-create-the-network-configuration-file):** Run `playbooks/cloud-init.yml` with the staging inventory:
 
-   ```bash
-   ansible-playbook -i inventory/staging.yml playbooks/cloud-init.yml --limit staging-pi-1
-   ```
+  ```bash
+  ansible-playbook -i inventory/staging.yml playbooks/cloud-init.yml --limit staging-pi-1
+  ```
 
-2. In [step 4 of New Pi Provisioning](#step-4-copy-the-network-configuration-file-to-the-sd-card), copy the Pi's file, for example, `build/cloud-init/staging-pi-1/network-config`, to the SD card.
-3. In [step 7 of New Pi Provisioning](#step-7-configure-and-lock-the-pi), use the temporary hostname to run `playbooks/maintenance.yml`:
+- **[Step 3](#step-3-write-raspberry-pi-os-to-the-sd-card):** In Raspberry Pi Imager, use the temporary hostname, such as `staging-pi-1`.
+- **[Step 4](#step-4-copy-the-network-configuration-file-to-the-sd-card):** Copy the file for the temporary hostname, such as `build/cloud-init/staging-pi-1/network-config`, to the SD card.
+- **[Steps 5](#step-5-boot-the-pi) and [6](#step-6-remove-the-old-ssh-host-key):** Use the staging IP address, such as `192.168.1.250`, with `ping` and `ssh-keygen`.
+- **[Step 7](#step-7-configure-and-lock-the-pi):** Run `playbooks/maintenance.yml` with the staging inventory and the temporary hostname:
 
-   ```bash
-   ansible-playbook -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
-   ```
+  ```bash
+  ansible-playbook -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
+  ```
 
 > [!CAUTION]
 > In [step 4 of New Pi Provisioning](#step-4-copy-the-network-configuration-file-to-the-sd-card), do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
