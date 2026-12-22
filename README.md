@@ -119,7 +119,7 @@ Follow steps 1-7 to provision a single Pi. To provision several Pis at once:
    kiosk_url: http://crg:8000/views/wb/?theme=null
    ```
 
-> [!TIP]
+> [!IMPORTANT]
 > A Pi 4 controls a temperature-activated fan connected to GPIO14. For a Pi 4 with other hardware connected to GPIO14, add `pi_config_gpio_fan: false` to its `host_vars` file.
 
 <!-- Callout separator to comply with markdownlint MD028 -->
@@ -258,7 +258,7 @@ Follow [steps 2-7 of New Pi Provisioning](#step-2-create-the-network-configurati
    ansible-playbook -i inventory/staging.yml playbooks/maintenance.yml --ask-pass --ask-become-pass --limit staging-pi-1
    ```
 
-> [!WARNING]
+> [!CAUTION]
 > In step 4, do not copy the file with the production hostname, such as `build/cloud-init/north-wall-pi-1/network-config`, to the SD card. Doing so makes the Pi unreachable on the staging network.
 
 #### Step 4: Apply the production hostname and IP address
@@ -286,7 +286,7 @@ The playbook shows the new settings it will apply to the staged Pi and waits for
    ssh-keygen -R 10.0.40.X
    ```
 
-> [!TIP]
+> [!IMPORTANT]
 > To stage another Pi with the same staging IP address, first remove the old SSH host key for the staging IP address:
 >
 > ```bash
