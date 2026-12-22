@@ -59,6 +59,8 @@ molecule test
 
 Dependabot groups minor and patch updates into one pull request per ecosystem each week, and `.github/workflows/dependabot-auto-merge.yml` merges them once CI passes. Major updates get their own pull requests and need review. Dependabot does not propose new Python versions for the development container; change the `python` image tag in `.devcontainer/Dockerfile` manually.
 
+Dependabot security updates opens pull requests for vulnerable dependencies when a fix is available, including indirect dependencies that appear in `requirements.txt`. These updates do not wait for weekly update schedule. The auto-merge workflow handles them the same way as other updates.
+
 To compile `requirements.txt` after changing `requirements.in`, run this command in the development container:
 
 ```bash
