@@ -2,7 +2,7 @@
 
 # Molecule test image: Debian Trixie with systemd, the user rcr, and the
 # Raspberry Pi OS files that the roles edit.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
